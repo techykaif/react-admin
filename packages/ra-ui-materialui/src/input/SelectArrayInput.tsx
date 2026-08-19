@@ -24,6 +24,7 @@ import {
     useInput,
     useChoicesContext,
     useChoices,
+    useTranslate,
     type RaRecord,
     useGetRecordRepresentation,
     type SupportCreateSuggestionOptions,
@@ -102,6 +103,7 @@ export const SelectArrayInput = (inProps: SelectArrayInputProps) => {
         createLabel,
         createValue,
         disableValue = 'disabled',
+        emptyText = '',
         format,
         helperText,
         label,
@@ -163,6 +165,16 @@ export const SelectArrayInput = (inProps: SelectArrayInputProps) => {
         readOnly,
         ...rest,
     });
+
+    const translate = useTranslate();
+
+    const renderEmptyText = useCallback(() => {
+        return typeof emptyText === 'string'
+            ? emptyText === ''
+                ? ' '
+                : translate(emptyText, { _: emptyText })
+            : emptyText;
+    }, [emptyText, translate]);
 
     const getRecordRepresentation = useGetRecordRepresentation(resource);
 
@@ -329,27 +341,34 @@ export const SelectArrayInput = (inProps: SelectArrayInputProps) => {
                         />
                     }
                     multiple
+                    displayEmpty
                     error={!!fetchError || invalid}
-                    renderValue={(selected: any[]) => (
-                        <div className={SelectArrayInputClasses.chips}>
-                            {(Array.isArray(selected) ? selected : [])
-                                .map(item =>
-                                    (allChoices || []).find(
-                                        // eslint-disable-next-line eqeqeq
-                                        choice => getChoiceValue(choice) == item
+                    renderValue={(selected: any[]) => {
+                        if (Array.isArray(selected) && selected.length === 0) {
+                            return renderEmptyText();
+                        }
+
+                        return (
+                            <div className={SelectArrayInputClasses.chips}>
+                                {(Array.isArray(selected) ? selected : [])
+                                    .map(item =>
+                                        (allChoices || []).find(
+                                            // eslint-disable-next-line eqeqeq
+                                            choice => getChoiceValue(choice) == item
+                                        )
                                     )
-                                )
-                                .filter(item => !!item)
-                                .map(item => (
-                                    <Chip
-                                        key={getChoiceValue(item)}
-                                        label={renderMenuItemOption(item)}
-                                        className={SelectArrayInputClasses.chip}
-                                        size="small"
-                                    />
-                                ))}
-                        </div>
-                    )}
+                                    .filter(item => !!item)
+                                    .map(item => (
+                                        <Chip
+                                            key={getChoiceValue(item)}
+                                            label={renderMenuItemOption(item)}
+                                            className={SelectArrayInputClasses.chip}
+                                            size="small"
+                                        />
+                                    ))}
+                            </div>
+                        );
+                    }}
                     disabled={disabled || readOnly}
                     readOnly={readOnly}
                     data-testid="selectArray"
@@ -382,6 +401,7 @@ export type SelectArrayInputProps = ChoicesProps &
     Omit<FormControlProps, 'defaultValue' | 'onBlur' | 'onChange'> & {
         options?: SelectProps;
         InputLabelProps?: Omit<InputLabelProps, 'htmlFor' | 'id' | 'ref'>;
+        emptyText?: React.ReactNode;
         source?: string;
         onChange?: (event: ChangeEvent<HTMLInputElement> | RaRecord) => void;
     };
